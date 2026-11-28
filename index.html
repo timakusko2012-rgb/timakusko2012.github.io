@@ -147,13 +147,13 @@ header{display:flex;gap:8px;align-items:center;position:relative;z-index:20;marg
     
   </div>
   <div class="ct" id="ct"></div>
-  <button class="ib" id="gl" aria-label="Моя геолокація"><span class="mi">my_location</span></button>
+  
   <button class="ib" id="rf" aria-label="Оновити"><span class="mi">refresh</span></button>
-  <button class="ib" id="sb" aria-label="Збережені міста і налаштування"><span class="mi">bookmarks</span></button>
+  
   <button class="ib" id="cc" aria-label="Змінити місто"><span class="mi">edit_location_alt</span></button>
   <div class="dd" id="sv" hidden></div>
   
-  <label class="ib" aria-label="Акцентний колір"><span class="mi">palette</span><input type="color" id="ac" value="#ffb300" style="position:absolute;opacity:0;width:0;height:0"></label>
+  
 </header>
 <main id="main" class="grid"><div class="card s2 err">Завантаження…</div></main>
 </div>
@@ -316,7 +316,7 @@ function render(){
   +'</section><div class="upd s2">'+(st.off?'Офлайн-дані • ':'')+'Оновлено о '+new Date(st.t||Date.now()).toLocaleTimeString('uk-UA',{hour:'2-digit',minute:'2-digit'})+' • Дані: Open-Meteo</div>';
   $('#main').innerHTML=html;
   $('#mb').onclick=()=>{const m=$('#more');m.hidden=!m.hidden;$('#mb span').textContent=m.hidden?'Показати більше':'Згорнути';$('#mb .mi').textContent=m.hidden?'expand_more':'expand_less'};
-  const q=$('#sb .mi');q.textContent=saved?'bookmark_added':'bookmarks';
+  
 }
 
 /* ---------- Пошук міст ---------- */
@@ -324,10 +324,12 @@ let tmo;
 $('#q').addEventListener('input',e=>{
   clearTimeout(tmo);const v=e.target.value.trim(),g=$('#sg');
   if(v.length<2){g.hidden=true;return}
+  const cm=v.match(/^(.*?)\s*(-?\d{1,3}\.\d+)[\s,;]+(-?\d{1,3}\.\d+)$/);
+  if(cm){const nm=cm[1].trim()||(cm[2]+', '+cm[3]);g.innerHTML='<div data-c="1"><span class="mi">pin_drop</span><span>Використати координати<small>'+nm+' • '+cm[2]+', '+cm[3]+'</small></span></div>';g.hidden=false;g.onclick=()=>{g.hidden=true;$('#q').value='';load({name:nm,lat:+cm[2],lon:+cm[3]},1)};return}
   tmo=setTimeout(async()=>{
     try{
       const j=await(await fetch('https://geocoding-api.open-meteo.com/v1/search?name='+encodeURIComponent(v)+'&count=6&language=uk')).json();
-      if(!j.results){g.innerHTML='<div><span class="mi">search_off</span>Нічого не знайдено</div>';g.hidden=false;return}
+      if(!j.results){g.innerHTML='<div><span class="mi">search_off</span>Нічого не знайдено. Введіть найближче місто або назву з координатами, напр. «Кунин 50.4372 26.1582»</div>';g.hidden=false;return}
       g.innerHTML=j.results.map((c,i)=>'<div data-i="'+i+'"><span class="mi">location_city</span><span>'+c.name+'<small>'+[c.admin1,c.country].filter(Boolean).join(', ')+'</small></span></div>').join('');
       g.hidden=false;$('#sv').hidden=true;
       g.onclick=ev=>{const el=ev.target.closest('[data-i]');if(!el)return;const c=j.results[+el.dataset.i];
@@ -336,7 +338,7 @@ $('#q').addEventListener('input',e=>{
   },250);
 });
 
-$('#q').addEventListener('keydown',e=>{if(e.key=='Enter'){const f=$('#sg [data-i]');if(f)f.click()}});
+$('#q').addEventListener('keydown',e=>{if(e.key=='Enter'){const f=$('#sg [data-i],#sg [data-c]');if(f)f.click()}});
 
 /* ---------- Збережені міста ---------- */
 function savedPanel(){
@@ -358,7 +360,7 @@ function savedPanel(){
     if(a&&a.dataset.a=='share'){navigator.clipboard.writeText(location.href).then(()=>{a.lastChild.textContent='Скопійовано'}).catch(()=>prompt('Посилання на місто:',location.href))}
   };
 }
-$('#sb').onclick=()=>{const p=$('#sv');$('#sg').hidden=true;if(p.hidden){savedPanel();p.hidden=false}else p.hidden=true};
+
 document.addEventListener('click',e=>{if(!e.composedPath().some(n=>n.id=='sv'||n.id=='sb'||(n.classList&&n.classList.contains('bar')))){$('#sg').hidden=true;$('#sv').hidden=true}});
 
 async function locate(p){
@@ -373,12 +375,7 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden&&st.t&&Dat
 
 /* ---------- Кнопки ---------- */
 
-$('#ac').oninput=e=>{st.hue=hexHue(e.target.value);sv('hue',st.hue);theme()};
-$('#gl').onclick=()=>{
-  if(!navigator.geolocation){alert('Геолокація недоступна в цьому браузері');return}
-  navigator.geolocation.getCurrentPosition(locate,
-    ()=>alert('Не вдалося визначити місцезнаходження. Дозвольте доступ до геолокації.'),{timeout:8000});
-};
+
 
 theme();
 (()=>{const m=decodeURIComponent(location.hash.slice(1)).split(',');if(m.length>=3&&!isNaN(m[0])&&!isNaN(m[1])){st.city={lat:+m[0],lon:+m[1],name:m.slice(2).join(',')};st.chosen=true;sv('city',st.city)}})();
